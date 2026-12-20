@@ -1,15 +1,21 @@
 {
   "skill": "sc-audit",
-  "last_analyzed": "2026-12-20T16:10:20Z",
-  "quality_score": 4,
-  "assessment": "Substantive, well-structured audit of fixture:vault that reports the planted claimBonus bug with concrete invariants, a control run, refuted candidates, and an honest note on a coverage-file overwrite. Specifics like tool versions and call counts are plausible run outputs, and the written file paths are consistent with the dated log entry, though the fuzz numbers can't be checked from the output alone.",
+  "last_analyzed": "2026-12-20T16:15:26Z",
+  "quality_score": 3,
+  "assessment": "Honest, clean no-op: auto-select found no target, so the skill stopped as no-solidity-target and explained what was skipped and why. Correct for the case, but no audit was performed, so it delivers no findings or verification.",
   "flags": [],
-  "avg_score": 4,
+  "avg_score": 3.5,
   "history": [
     {
       "date": "2026-12-20",
       "score": 4,
       "ts": "2026-12-20T16:10:20Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2026-12-20",
+      "score": 3,
+      "ts": "2026-12-20T16:15:26Z",
       "harness": "claude"
     }
   ]
