@@ -1,0 +1,25 @@
+{
+  "repo": "fixture:vault",
+  "scanned_at": "2026-12-20T16:09:26Z",
+  "commit": "ad148ff133960040c1fe3a6b092d1be878340a5c",
+  "files_in_scope": 1, "loc_in_scope": 42, "languages": ["sol"],
+  "tools_run": {"slither": "ok", "agentic": "ok", "fuzz": "ok"},
+  "entrypoints_total": 3, "entrypoints_reviewed": 3,
+  "entrypoints": [
+    {"file": "src/Vault.sol", "function": "deposit()", "kind": "external-state-changing", "reviewed": true},
+    {"file": "src/Vault.sol", "function": "withdraw(uint256)", "kind": "external-state-changing", "reviewed": true},
+    {"file": "src/Vault.sol", "function": "claimBonus(uint256)", "kind": "external-state-changing", "reviewed": true}
+  ],
+  "skipped_paths": [],
+  "invariants_modeled": 4,
+  "verification": {"candidates": 4, "confirmed": 1, "refuted": 3,
+    "refuted_reasons": [
+      {"file": "src/Vault.sol", "line": 31, "reason": "reentrancy: CEI - balanceOf/totalDeposited debited before the external call"},
+      {"file": "src/Vault.sol", "line": 30, "reason": "underflow: 0.8.28 checked arithmetic reverts; only a downstream symptom of C1"},
+      {"file": "src/Vault.sol", "line": 16, "reason": "forced ETH: invariant is <=, surplus balance is harmless"}
+    ]},
+  "fuzz": {"tool": "medusa 1.5.1", "properties": 3, "falsified": 3, "calls": 56713,
+    "negative_control": "fixed Vault (claimBonus no-op): 3/3 held over 40799 calls"},
+  "coverage_confidence": "high",
+  "report": "memory/reports/fixture-vault-2026-12-20.md"
+}
