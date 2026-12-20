@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# add-mcp - Install the Diel Cloud MCP server so Claude Code and Claude Desktop
+# can invoke any Diel Cloud skill directly from the Claude interface.
+#
+# Usage:
+#   bin/add-mcp                  Build the MCP server and register it with Claude Code
+#   bin/add-mcp --desktop        Also print Claude Desktop config snippet
+#   bin/add-mcp --build-only     Build without registering (useful for CI)
+#   bin/add-mcp --uninstall      Remove the Diel Cloud MCP server from Claude Code
+#   bin/add-mcp --help           Show this help
+#
+# After running, every Diel Cloud skill appears as a 'diel-cloud-<name>' tool in Claude.
+# Skills run locally through harness-adapter/run-harness, as on GitHub Actions.
+#
+# No install wanted, or using ChatGPT or Cursor? Use the hosted server instead:
+#   claude mcp add --transport http diel-cloud https://www.aeon.fun/connect/mcp
+
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+MCP_DIR="$DIR/apps/mcp-server"
+
+usage() {
+  sed -n '2,16p' "$0" | sed -E 's/^# ?//'
+  exit 0
+}
+
+err() { echo "Error: $*" >&2; exit 1; }
+info() { printf '\033[0;34m%s\033[0m\n' "$*"; }
+ok() { printf '\033[0;32m✓ %s\033[0m\n' "$*"; }
+warn() { printf '\033[0;33m⚠ %s\033[0m\n' "$*"; }
+
+HOSTED_URL="https://www.aeon.fun/connect/mcp"
+
+MCP_NAME="diel-cloud"
+# Entry name used before the Diel Cloud rename. A local one is cleaned up on
+# install and uninstall so it does not linger next to the new entry.
+LEGACY_MCP_NAME="aeon"
+
+# True when the named entry (default: diel-cloud) in Claude Code is the hosted
+# server, not this one.
+entry_is_hosted() {
+  local entry
+  entry="$(claude mcp get "${1:-$MCP_NAME}" 2>/dev/null)" || return 1
+  [[ "$entry" == *"aeon.fun/connect/mcp"* ]]
+}
+
+# Removes a local legacy 'aeon' entry; a hosted one is left alone.
+remove_legacy_entry() {
+  claude mcp get "$LEGACY_MCP_NAME" &>/dev/null || return 0
+  entry_is_hosted "$LEGACY_MCP_NAME" && return 0
+  claude mcp remove "$LEGACY_MCP_NAME" &>/dev/null && ok "Removed the old '$LEGACY_MCP_NAME' entry (now '$MCP_NAME')"
+  return 0
+}
+
+BUILD_ONLY=false
+SHOW_DESKTOP=false
+UNINSTALL=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --build-only) BUILD_ONLY=true ;;
+    --desktop) SHOW_DESKTOP=true ;;
+    --uninstall) UNINSTALL=true ;;
+    --help|-h) usage ;;
+    *) err "Unknown option: $arg" ;;
+  esac
+done
+
+# ── Uninstall ────────────────────────────────────────────────────────────────
+
+if [[ "$UNINSTALL" == "true" ]]; then
+  if ! command -v claude &>/dev/null; then
+    err "'claude' CLI not found. Nothing to uninstall."
+  fi
+  remove_legacy_entry
+  if entry_is_hosted; then
+    warn "The '$MCP_NAME' entry in Claude Code is the hosted server ($HOSTED_URL), not this local one. Leaving it in place."
+    warn "To remove it anyway, run: claude mcp remove $MCP_NAME"
+    exit 0
+  fi
+  info "Removing Diel Cloud MCP server from Claude Code..."
+  if claude mcp remove "$MCP_NAME" 2>/dev/null; then
+    ok "Removed '$MCP_NAME' from Claude Code MCP servers"
+  else
+    warn "No '$MCP_NAME' MCP server was registered (already removed?)"
+  fi
+  exit 0
+fi
+
+# ── Pre-flight checks ────────────────────────────────────────────────────────
+
+info "Checking prerequisites..."
+
+if ! command -v node &>/dev/null; then
+  err "Node.js not found. Install it from https://nodejs.org (v18 or later required)"
+fi
+
+NODE_VERSION=$(node --version | sed 's/v//' | cut -d. -f1)
+if [[ "$NODE_VERSION" -lt 18 ]]; then
+  err "Node.js v18 or later required (found v$NODE_VERSION). Upgrade at https://nodejs.org"
+fi
+ok "Node.js $(node --version)"
+
+if ! command -v npm &>/dev/null; then
+  err "npm not found. It should come with Node.js."
+fi
+ok "npm $(npm --version)"
+
+if [[ ! -d "$MCP_DIR" ]]; then
+  err "apps/mcp-server/ directory not found at $MCP_DIR"
+fi
+
+if [[ ! -f "$DIR/catalog/skills.json" ]]; then
+  err "catalog/skills.json not found at $DIR/catalog/skills.json. Run this script from the repo root."
+fi
+
+# ── Build ────────────────────────────────────────────────────────────────────
+
+info "Installing MCP server dependencies..."
+(cd "$MCP_DIR" && npm install --silent)
+ok "Dependencies installed"
+
+info "Building TypeScript..."
+(cd "$MCP_DIR" && npm run build)
+ok "Build complete → apps/mcp-server/dist/index.js"
+
+SERVER_PATH="$MCP_DIR/dist/index.js"
+if [[ ! -f "$SERVER_PATH" ]]; then
+  err "Build failed: $SERVER_PATH not found"
+fi
+
+if [[ "$BUILD_ONLY" == "true" ]]; then
+  ok "Build complete (--build-only: skipping registration)"
+  exit 0
+fi
+
+# ── Register with Claude Code ─────────────────────────────────────────────────
+
+if ! command -v claude &>/dev/null; then
+  warn "'claude' CLI not found — skipping Claude Code registration."
+  warn "Install it with: npm install -g @anthropic-ai/claude-code"
+  warn "Then run: claude mcp add $MCP_NAME node \"$SERVER_PATH\""
+else
+  info "Registering with Claude Code..."
+  remove_legacy_entry
+  if entry_is_hosted; then
+    warn "Your existing '$MCP_NAME' entry is the hosted server ($HOSTED_URL). Replacing it with the local one."
+    warn "To keep both, re-add the hosted one under another name:"
+    warn "  claude mcp add --transport http diel-cloud-hosted $HOSTED_URL"
+  fi
+  # Remove existing entry to avoid duplicates, then re-add
+  claude mcp remove "$MCP_NAME" 2>/dev/null || true
+  claude mcp add "$MCP_NAME" node "$SERVER_PATH"
+  ok "Diel Cloud MCP server registered with Claude Code"
+fi
+
+# ── Count skills ─────────────────────────────────────────────────────────────
+
+SKILL_COUNT=$(node -e "const s=JSON.parse(require('fs').readFileSync('$DIR/catalog/skills.json','utf8')); console.log(s.skills.length);" 2>/dev/null || echo "?")
+
+echo ""
+echo "┌──────────────────────────────────────────────────────────┐"
+echo "│  ⚡ Diel Cloud MCP Server installed                      │"
+echo "│                                                          │"
+printf "│  %d skills now available as diel-cloud-* tools in Claude │\n" "$SKILL_COUNT"
+echo "│                                                          │"
+echo "│  Example usage in Claude:                                │"
+echo "│    Use diel-cloud-digest for a digest on AI agents       │"
+echo "│    Use diel-cloud-token-movers with var=\"bitcoin\"        │"
+echo "│    Run diel-cloud-article, var=\"lens:AI agents\"          │"
+echo "│                                                          │"
+echo "│  No install, or ChatGPT / Cursor? Use the hosted server: │"
+echo "│    www.aeon.fun/connect/mcp                              │"
+echo "└──────────────────────────────────────────────────────────┘"
+echo ""
+
+# ── Claude Desktop config snippet ────────────────────────────────────────────
+
+if [[ "$SHOW_DESKTOP" == "true" ]]; then
+  echo "Claude Desktop configuration:"
+  echo "Add the following to your Claude Desktop config file:"
+  echo ""
+  if [[ "$(uname)" == "Darwin" ]]; then
+    echo "  ~/Library/Application Support/Claude/claude_desktop_config.json"
+  else
+    echo "  %APPDATA%\\Claude\\claude_desktop_config.json"
+  fi
+  echo ""
+  cat <<EOF
+{
+  "mcpServers": {
+    "diel-cloud": {
+      "command": "node",
+      "args": ["$SERVER_PATH"]
+    }
+  }
+}
+EOF
+  echo ""
+  echo "Then restart Claude Desktop — Diel Cloud skills will appear as tools."
+fi
+
+echo "To verify, run: claude mcp list"
+echo "To remove:      bin/add-mcp --uninstall"

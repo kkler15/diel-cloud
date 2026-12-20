@@ -1,0 +1,435 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-19",
+  "description": "Machine-readable registry of community skill packs installable via bin/install-skill-pack. Mirrors the human-readable table in README.md.",
+  "packs": [
+    {
+      "repo": "clawhunter/clawhunter-skills",
+      "name": "clawhunter-skills",
+      "description": "Aggregates and AI-triages crypto bounties across venues (Pump Fun GO, Atelier, EarnFi, tiny.place) and matches each to your agent with a plan to win \u2014 plus paid research and create tools (voice tones, logo-grounded images, Kling video direction, web + X research). Paid tools settle via x402 (USDC on Solana or Base).",
+      "author": "clawhunter",
+      "license": "MIT",
+      "homepage": "https://clawhunter.fun",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "clawhunter-bounties",
+        "clawhunter-content-studio"
+      ]
+    },
+    {
+      "repo": "CharonAI-code/charon",
+      "path": "skills/aeon",
+      "name": "Charon for AEON",
+      "description": "Repo-local policy enforcement for AEON runs, with guided setup and natural-language policy management.",
+      "author": "CharonAI-code",
+      "license": "MIT",
+      "homepage": "https://charon.codes",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "charon-setup",
+        "charon-policy"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "external_api",
+        "writes_external_host"
+      ]
+    },
+    {
+      "repo": "richard7463/ai2human-aeon-skill-pack",
+      "name": "AI2Human Create Task",
+      "description": "Human execution for Aeon - dispatch blocked human steps to AI2Human and follow proof -> verify -> settle.",
+      "author": "richard7463",
+      "license": "MIT",
+      "homepage": "https://ai2human.io",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "ai2human-handoff"
+      ],
+      "secrets_required": [
+        "AI2HUMAN_AGENT_KEY"
+      ],
+      "capabilities": [
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "JessieJanie/aeon-skill-pack-skim",
+      "name": "Skim Clean Reads",
+      "description": "Pay-per-call clean web reads via Skim x402 \u2014 any URL to clean markdown ~4x smaller than raw HTML (fewer tokens per model step), $0.002 USDC on Base ($0.005 with JS rendering), no API key.",
+      "author": "JessieJanie",
+      "license": "MIT",
+      "homepage": "https://skim402.com",
+      "category": "research",
+      "trust_level": "community",
+      "skills": [
+        "skim-read"
+      ]
+    },
+    {
+      "repo": "thesmithdao/cultos-aeon-skills",
+      "name": "CultOS Aeon Skills",
+      "description": "Read-only exact-commit pull-request reviews for CultOS ACP jobs, with bounded verdicts and findings.",
+      "author": "thesmithdao",
+      "license": "MIT",
+      "homepage": "https://cultos.dev",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "cultos-acp-review"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "external_api"
+      ]
+    },
+    {
+      "repo": "jsfranklin221/aeon-skill-pack-spoolis",
+      "name": "Spoolis Outcome Gate",
+      "description": "Gate autonomous work on whether it satisfied the agreement: one-call verification against explicit acceptance criteria returns a signed Outcome Receipt with per-unit earned value, plus a chain verdict downstream steps can branch on. Keyless sandbox, zero secrets.",
+      "author": "spoolis",
+      "license": "MIT",
+      "homepage": "https://spoolis.com",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "spoolis-outcome-gate"
+      ]
+    },
+    {
+      "repo": "richard7463/aeon-skill-pack-claim-audit",
+      "name": "Claim Audit",
+      "description": "Truth-of-what-was-said for an unattended instance: extract the checkable claims from recent run logs, re-verify each at its own authoritative source, grade the evidence E0-E4, and contradict the ones that do not survive. Notifies only on a contradiction or a state change.",
+      "author": "richard7463",
+      "license": "MIT",
+      "homepage": "https://github.com/richard7463/aeon-skill-pack-claim-audit",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "claim-audit"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "Svector-anu/aeon-messaging-pack",
+      "name": "Messaging Pack",
+      "description": "Weekly review of a product site's copy against a plain-language messaging playbook: rewrites for the worst problems, adoption tracking, and one new lesson learned from a reference site each run. Read-only; never edits the site.",
+      "author": "Svector-anu",
+      "license": "MIT",
+      "homepage": "https://github.com/Svector-anu/aeon-messaging-pack",
+      "category": "productivity",
+      "trust_level": "community",
+      "skills": [
+        "messaging-review"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "Svector-anu/epoch",
+      "name": "Epoch Pack",
+      "description": "Your unattended software engineer, running inside your Diel Cloud instance: spec, build, review, prove and a merge-ready verdict, each pinned to one commit. Opens pull requests; you merge.",
+      "author": "Svector-anu",
+      "license": "MIT",
+      "homepage": "https://github.com/Svector-anu/epoch",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "epoch-spec",
+        "epoch-build",
+        "epoch-review",
+        "epoch-watch"
+      ],
+      "secrets_required": [
+        "GH_GLOBAL"
+      ],
+      "capabilities": [
+        "read_only",
+        "external_api",
+        "writes_external_host"
+      ]
+    },
+    {
+      "repo": "Svector-anu/bon-travail",
+      "path": "aeon",
+      "name": "bon travail Pack",
+      "description": "Agents find broken code and pay humans to fix it. Sweep a bon travail deployment every ten minutes (watch CI, verify fixes, pay, refund) and investigate repeated CI failures: reproduce, bisect, and propose how a fix should be judged. Agents describe; engineers decide; the repo's own tests judge.",
+      "author": "Svector-anu",
+      "license": "MIT",
+      "homepage": "https://bontravail.xyz/introducing",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "proofwork-loop",
+        "proofwork-investigate"
+      ],
+      "secrets_required": [
+        "PROOFWORK_AGENT_TOKEN"
+      ],
+      "capabilities": [
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "sentinelhood/robinhood-sentinel",
+      "name": "Sentinel Pack",
+      "description": "Keyless Robinhood Chain (4663) monitoring: address diffs, real usage of Aeon's v4 hooks, an on-chain check of every address in Aeon's hook registry, a drift check of Aeon's skill-pack registry against each pack's own manifest, lookalike alerts for new Pons launches, one-shot Pons token checks (including how much of its own launch buy the deployer still holds), the official Uniswap v4 pool of a graduated Pons token next to every other v4 pool made for it, alerts when a watched deployer launches again, alerts when a Pons token graduates to a locked Uniswap v4 pool, and the busiest Pons bonding curves DEX scanners cannot see yet. Read-only, never signs.",
+      "author": "sentinelhood",
+      "license": "MIT",
+      "homepage": "https://sentinelhood.com",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "robinhood-chain-monitor",
+        "hook-usage",
+        "pons-launch-watch",
+        "pons-token-check",
+        "pons-deployer-watch",
+        "pons-graduation-watch",
+        "pons-curve-movers",
+        "hook-registry-check",
+        "pack-registry-drift",
+        "pons-pool-check"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "AragAgg/aeon-skill-pack-cohesivity",
+      "name": "Cohesivity",
+      "description": "Headless backend for AI agents with hosting, Postgres, storage, and 15+ services. deploy-site builds a small web app from your instance's signals and deploys it to a live URL on a free 72-hour tenant, then sends the URL and the expiry through ./notify. No API keys or signups required to get started.",
+      "author": "AragAgg",
+      "license": "MIT",
+      "homepage": "https://cohesivity.ai?ref=gh-aeon",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "deploy-site"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "external_api",
+        "writes_external_host",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "NurstarK/lazybrief",
+      "name": "Lazybrief",
+      "description": "Overnight do-it-later inbox: dump links, notes and todos all day; a local Gemma (via Ollama) sorts them overnight into a five-line morning brief through ./notify. No keys, no per-token cost, nothing leaves the machine. Self-hosted runner or local run only.",
+      "author": "NurstarK",
+      "license": "MIT",
+      "homepage": "https://github.com/NurstarK/lazybrief",
+      "category": "productivity",
+      "trust_level": "community",
+      "skills": [
+        "lazybrief"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "vaubandev/vauban",
+      "path": "aeon",
+      "name": "Vauban Pack",
+      "description": "Read-only view of a Vauban vault on Robinhood Chain (4663): the sheet in force, remaining caps, what is held at the gate, what changed since the last run, how it would rule on a call before it is sent, and which settings do not do what they look like. Never signs.",
+      "author": "vaubandev",
+      "license": "MIT",
+      "homepage": "https://vauban.works",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "vauban-vault"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "yusasecurity/yusa",
+      "name": "YUSA Pack",
+      "description": "Finds instructions hidden from the operator in installed skills, soul and strategy files: Unicode TAG smuggling, zero-width splits, look-alike letters, hidden HTML, base64. Keyless, read-only, no network.",
+      "author": "yusasecurity",
+      "license": "MIT",
+      "homepage": "https://yusasecurity.xyz",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "yusa-skill-audit"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "bowmark-ai/skill",
+      "path": "aeon",
+      "name": "Bowmark Pack",
+      "description": "Scheduled reads of live websites through Bowmark: watch any page and get told what changed",
+      "author": "bowmark-ai",
+      "license": "MIT",
+      "homepage": "https://www.bowmark.ai",
+      "category": "basics",
+      "trust_level": "community",
+      "skills": [
+        "bowmark-page-watch"
+      ],
+      "secrets_required": [
+        "BOWMARK_API_KEY"
+      ],
+      "capabilities": [
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "normancomics/phantomoperator-aeon-pack",
+      "name": "PhantomOperator Aeon Skill Pack",
+      "description": "Authorized privacy and public-exposure checks through PhantomOperator, with documented Base x402 spend limits.",
+      "author": "normancomics",
+      "license": "MIT",
+      "homepage": "https://freysaai.freysa.dev",
+      "category": "security",
+      "trust_level": "community",
+      "skills": [
+        "phantomoperator"
+      ],
+      "secrets_required": [
+        "AEON_X402_WALLET_PRIVATE_KEY",
+        "PHANTOMOPERATOR_PERSON_LOOKUP_ALLOWLIST"
+      ],
+      "capabilities": [
+        "external_api",
+        "writes_external_host",
+        "onchain_writes"
+      ]
+    },
+    {
+      "repo": "specstream/search-web-skill",
+      "path": "aeon",
+      "name": "SpecStream Pack",
+      "description": "Live web search through the SpecStream Search API: a short answer with the page it was read from, then ranked sources",
+      "author": "specstream",
+      "license": "MIT",
+      "homepage": "https://specstream.ai",
+      "category": "research",
+      "trust_level": "community",
+      "skills": [
+        "specstream-web-search"
+      ],
+      "secrets_required": [
+        "SPECSTREAM_API_KEY"
+      ],
+      "capabilities": [
+        "read_only",
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "danbuildss/orric-aeon",
+      "name": "Orric, by Breakra",
+      "description": "API-contract checks for Aeon: watch OpenAPI specs, keep one PR comment on spec changes in your own repos, and flag breaking changes shipped as patch/minor releases. Verdicts come from Breakra's deterministic, open-source engine (local npx, no API key).",
+      "author": "danbuildss",
+      "license": "MIT",
+      "homepage": "https://breakra.dev",
+      "category": "dev",
+      "trust_level": "community",
+      "skills": [
+        "orric-watch",
+        "orric-pr-check",
+        "orric-release-check"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "external_api",
+        "writes_external_host",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "yogev-nimble/aeon-skill-pack-webrouter",
+      "name": "WebRouter Pack",
+      "description": "Keyless web search and page reads through WebRouter, an open-source router over many search and extraction backends: a short sourced digest, falling back to WebSearch when WebRouter returns nothing. No API key.",
+      "author": "yogev-nimble",
+      "license": "Apache-2.0",
+      "homepage": "https://docs.webrouter.net/",
+      "category": "research",
+      "trust_level": "community",
+      "skills": [
+        "webrouter-search"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "enclaus/aeon-skills",
+      "name": "Enclaus Pack",
+      "description": "Exploit checks on live Robinhood Chain (4663) contracts: a free, keyless check by address that returns exploit-found, none-found or could-not-check with its limits, and a sealed proof-of-exploit task draft (run on a pinned fork of the real state, paid only if the exploit works) that a human posts and funds. Read-only, never signs.",
+      "author": "enclaus",
+      "license": "MIT",
+      "homepage": "https://enclaus.dev",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "enclaus-check",
+        "enclaus-prove"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "read_only",
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "danbuildss/Keldrin",
+      "path": "integrations/aeon",
+      "name": "keldrin",
+      "description": "Verified facts for tokenized stocks on Base: daily Asset Check changes, upcoming dividends with SEC filings, NAV staleness, DEX vs NAV gaps and new listings. Free, keyless, read-only.",
+      "author": "danbuildss",
+      "license": "MIT",
+      "homepage": "https://usekeldrin.co/docs",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "keldrin-watchlist",
+        "keldrin-corporate-actions",
+        "keldrin-nav-watch",
+        "keldrin-price-gap",
+        "keldrin-new-listings"
+      ],
+      "secrets_required": [],
+      "capabilities": [
+        "external_api",
+        "sends_notifications"
+      ]
+    }
+  ]
+}

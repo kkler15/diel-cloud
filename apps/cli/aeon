@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Legacy launcher name, kept for the rename bridge: an `npm link` made before the
+# rename still points here. Everything lives in ./diel-cloud beside this file.
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+exec "$(cd -P "$(dirname "$SOURCE")" && pwd)/diel-cloud" "$@"

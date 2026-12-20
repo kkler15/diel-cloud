@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Legacy launcher name, kept for the rename bridge: old docs, scripts and muscle
+# memory still call ./aeon. Everything lives in ./diel-cloud.
+exec "$(cd "$(dirname "$0")" && pwd)/diel-cloud" "$@"

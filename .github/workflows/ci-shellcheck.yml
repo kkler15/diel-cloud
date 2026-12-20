@@ -1,0 +1,74 @@
+name: ci-shellcheck
+
+# The shell surface is the load-bearing half of every Diel Cloud run: the root
+# `diel-cloud` launcher (and its `aeon` shim), scripts/**, bin/**, the seven
+# harness adapters + their sourced libs under harness-adapter/**, and a couple
+# of skill helpers. None of it was linted,
+# even though the read-only sandbox and the harness dispatch it implements are
+# security-relevant. This gates it with shellcheck.
+#
+# Ratchet floor: scripts/lint-shell.sh FAILS on error-severity findings only, so
+# it is green on the current tree; warning-and-above print as a non-blocking
+# advisory backlog in the job log. Tighten the floor there, not here.
+#
+# shellcheck ships preinstalled on ubuntu-latest, so this needs no install step
+# and no third-party action, matching ci-apps.yml's native-tooling approach. It
+# runs green on fork PRs (read-only, no secrets, no network).
+#
+# Run locally: `bash scripts/lint-shell.sh`.
+
+on:
+  pull_request:
+    paths:
+      - 'diel-cloud'
+      - 'aeon'
+      - 'scripts/**'
+      - 'bin/**'
+      - 'harness-adapter/**'
+      - 'apps/cli/diel-cloud'
+      - 'skills/**/*.sh'
+      - '.github/workflows/ci-shellcheck.yml'
+      # scripts/lint-shell.sh lints *.sh and extension-less sh shebang files
+      # only, so a PR touching just these under scripts/ etc. has nothing to lint.
+      - '!**/*.py'
+      - '!**/*.json'
+      - '!**/*.mjs'
+      - '!**/*.md'
+      - '!**/*.txt'
+  push:
+    branches: [main]
+    paths:
+      - 'diel-cloud'
+      - 'aeon'
+      - 'scripts/**'
+      - 'bin/**'
+      - 'harness-adapter/**'
+      - 'apps/cli/diel-cloud'
+      - 'skills/**/*.sh'
+      - '!**/*.py'
+      - '!**/*.json'
+      - '!**/*.mjs'
+      - '!**/*.md'
+      - '!**/*.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel a superseded run on a PR/branch; never on main, so every merged commit
+# keeps a complete result.
+concurrency:
+  group: ci-shellcheck-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  shellcheck:
+    timeout-minutes: 2
+    name: shellcheck (error-severity gate)
+    # A ~15s check: GitHub's runner on purpose, not DIELCLOUD_RUNNER (free on public
+    # repos, starts faster, a bigger runner does not help).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: shellcheck the tracked shell surface
+        run: bash scripts/lint-shell.sh

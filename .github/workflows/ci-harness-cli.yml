@@ -1,0 +1,96 @@
+name: ci-harness-cli
+
+# Installs every pinned harness CLI at the version this repo pins and proves its
+# adapter still drives it - so a pin bump (majors included) is checked against the
+# real CLI here, instead of on the first scheduled run that happens to use it.
+#
+# One job per harness runs scripts/tests/harness_cli_smoke.sh, which reads the pin
+# from the install site the workflows use (diel-cloud.yml, run-grok.sh,
+# install-harness.sh, llm-gateway.sh), installs through that same site, then checks
+# `--version` == pin, that `--help` still lists every flag the adapter passes
+# (scraped from adapters/<h>.sh, so the list cannot drift), and runs a prompt
+# through harness-adapter/run-harness against a local fake model server
+# (scripts/tests/fake-llm-upstream.mjs). The ccr job starts claude-code-router the
+# way llm-gateway.sh does and sends an Anthropic request through it to the fake.
+#
+# No secrets and no real model calls: every provider config is pointed at
+# 127.0.0.1. ci-gate.yml's `gate` waits on this workflow like any other sibling.
+#
+# fx, cursor and hermes are not covered here: they install from pinned vendor
+# release artifacts (scripts/install-harness.sh), not npm/PyPI.
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/install-harness.sh'
+      - 'scripts/run-grok.sh'
+      - 'scripts/llm-gateway.sh'
+      - 'scripts/ccr-*.js'
+      - 'harness-adapter/**'
+      - '.github/workflows/diel-cloud.yml'
+      - '.github/workflows/aeon.yml'
+      - '.github/workflows/messages.yml'
+      - 'scripts/tests/harness_cli_smoke.sh'
+      - 'scripts/tests/fake-llm-upstream.mjs'
+      - '.github/workflows/ci-harness-cli.yml'
+      - '.github/actions/install-bubblewrap/**'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/install-harness.sh'
+      - 'scripts/run-grok.sh'
+      - 'scripts/llm-gateway.sh'
+      - 'scripts/ccr-*.js'
+      - 'harness-adapter/**'
+      - '.github/workflows/diel-cloud.yml'
+      - '.github/workflows/aeon.yml'
+      - '.github/workflows/messages.yml'
+      - 'scripts/tests/harness_cli_smoke.sh'
+      - 'scripts/tests/fake-llm-upstream.mjs'
+      - '.github/workflows/ci-harness-cli.yml'
+      - '.github/actions/install-bubblewrap/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel a superseded in-progress run when a newer commit is pushed to the same PR
+# (reclaims runner-minutes on stacked PR pushes). Never cancels push/main/tag runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.harness }})
+    # A ~20s check per harness: GitHub's runner on purpose, not DIELCLOUD_RUNNER
+    # (free on public repos, starts faster, a bigger runner does not help).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        harness: [claude, grok, codex, pi, kimi, vibe, qwen, ccr]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Same Node major as diel-cloud.yml / messages.yml, where these CLIs really run.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      # The smoke script runs a second, READ-ONLY leg through the wrapper OS
+      # sandbox (harness-adapter/lib/sandbox.sh) to prove each harness still
+      # starts and writes its own state once the host fs is read-only by default.
+      # Install bubblewrap and lift Ubuntu 24.04's AppArmor userns restriction the
+      # same way diel-cloud.yml and ci-tests.yml do. Skipped for ccr (not a sandboxable
+      # harness: it is claude in front of the gateway sidecar, exercised in write
+      # mode). On a dev laptop the read-only leg self-skips when bwrap is absent.
+      # Restore only: these 7 jobs run beside ci-tests' test job, which is the one
+      # job that saves the .deb on a miss (else all 8 race for the same key).
+      - name: Install bubblewrap (read-only sandbox smoke)
+        if: matrix.harness != 'ccr'
+        timeout-minutes: 1
+        uses: ./.github/actions/install-bubblewrap
+        with:
+          save-cache: 'false'
+      - name: Install, version, flags, and fake-upstream round trip
+        run: bash scripts/tests/harness_cli_smoke.sh "${{ matrix.harness }}"

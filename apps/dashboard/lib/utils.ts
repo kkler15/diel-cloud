@@ -1,0 +1,181 @@
+import { DAYS } from './constants'
+import type { Run } from './types'
+
+export function displayName(slug: string): string {
+  const special: Record<string, string> = {
+    pr: 'PR',
+    hn: 'HN',
+    rss: 'RSS',
+    defi: 'DeFi',
+    ai: 'AI',
+    x: 'X',
+    mcp: 'MCP',
+    lp: 'LP',
+    pvr: 'PVR',
+    api: 'API',
+  }
+  return slug
+    .split('-')
+    .map(w => special[w] || w[0]?.toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
+// Narrowing guard for a non-null, non-array object - the building block for
+// validating untrusted JSON bodies / parsed files before reading fields off
+// them. Lives here (not lib/http) so client components can use it too.
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+// Normalise an arbitrary string into a slug: lowercase, non-alphanumeric runs
+// collapsed to single hyphens, leading/trailing hyphens trimmed.
+export function slugify(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+export function initials(slug: string): string {
+  const words = slug.split('-')
+  return words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase()
+}
+
+// Minutes east of UTC. Minutes, not hours: a half-hour zone (India +5:30,
+// Nepal +5:45, Newfoundland -3:30) moves the cron minute as well as the hour.
+function getUtcOffsetMinutes(): number {
+  return -new Date().getTimezoneOffset()
+}
+
+// Shift a time of day by `offset` minutes. `dayShift` is how many days the
+// result crossed (-1, 0 or 1), so a weekday list moves with it: 1 AM Monday in
+// UTC+2 is 11 PM Sunday in UTC.
+function shiftTime(hour: number, minute: number, offset: number) {
+  const total = hour * 60 + minute + offset
+  const dayShift = Math.floor(total / 1440)
+  const inDay = total - dayShift * 1440
+  return { hour: Math.floor(inDay / 60), minute: inDay % 60, dayShift }
+}
+
+function shiftDays(days: number[], dayShift: number): number[] {
+  if (days.includes(-1) || dayShift === 0) return days
+  return [...new Set(days.map(d => (((d + dayShift) % 7) + 7) % 7))]
+}
+
+export function localToUtc24(localH: number, offset = getUtcOffsetMinutes()): number {
+  return shiftTime(localH, 0, -offset).hour
+}
+
+export function parseCron(cron: string, offset = getUtcOffsetMinutes()) {
+  const [m, h, , , dow] = (cron ?? '').split(' ')
+  // Schedules that aren't 5-field crons (e.g. "workflow_dispatch") have no
+  // minute/hour fields - fall back to a daily 9 AM default so the editor renders
+  // instead of crashing on undefined.includes().
+  if (m === undefined || h === undefined) {
+    return { mode: 'time' as const, hour12: 9, minute: 0, ampm: 'AM' as 'AM' | 'PM', days: [-1] }
+  }
+  if (m.includes('/')) return { mode: 'interval' as const, value: parseInt(m.split('/')[1]) || 5, unit: 'm' as const }
+  if (h === '*' || h.includes('/'))
+    return { mode: 'interval' as const, value: h === '*' ? 1 : parseInt(h.split('/')[1]) || 1, unit: 'h' as const }
+  const local = shiftTime(parseInt(h), parseInt(m) || 0, offset)
+  const localH = local.hour
+  const utcDays =
+    dow === '*'
+      ? [-1]
+      : dow
+          .split(',')
+          .map(d => parseInt(d))
+          .filter(d => !isNaN(d))
+  return {
+    mode: 'time' as const,
+    hour12: localH > 12 ? localH - 12 : localH === 0 ? 12 : localH,
+    minute: local.minute,
+    ampm: (localH >= 12 ? 'PM' : 'AM') as 'AM' | 'PM',
+    days: shiftDays(utcDays, local.dayShift),
+  }
+}
+
+export function cronLabel(cron: string): string {
+  if (cron === 'workflow_dispatch') return 'On demand'
+  const p = parseCron(cron)
+  if (p.mode === 'interval') return `Every ${p.value}${p.unit}`
+  const time = `${p.hour12}:${String(p.minute).padStart(2, '0')} ${p.ampm}`
+  if (p.days.includes(-1)) return `${time} daily`
+  return `${time} ${p.days
+    .map(d => DAYS.find(x => x.value === d)?.label || '')
+    .filter(Boolean)
+    .join(', ')}`
+}
+
+export function buildCron(
+  mode: 'interval' | 'time',
+  iv: number,
+  iu: 'm' | 'h',
+  h12: number,
+  min: number,
+  ap: 'AM' | 'PM',
+  days: number[],
+  offset = getUtcOffsetMinutes(),
+): string {
+  if (mode === 'interval') return iu === 'm' ? `*/${iv} * * * *` : `0 */${iv} * * *`
+  let lh = h12
+  if (ap === 'PM' && lh !== 12) lh += 12
+  if (ap === 'AM' && lh === 12) lh = 0
+  const utc = shiftTime(lh, min, -offset)
+  const utcDays = shiftDays(days, utc.dayShift)
+  return `${utc.minute} ${utc.hour} * * ${utcDays.includes(-1) ? '*' : [...utcDays].sort((a, b) => a - b).join(',')}`
+}
+
+export function timeAgo(date: string): string {
+  const t = new Date(date).getTime()
+  // Unparseable/empty timestamps would yield "NaNd ago" - show nothing instead.
+  if (Number.isNaN(t)) return ''
+  const s = Math.floor((Date.now() - t) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
+  return `${Math.floor(s / 86400)}d ago`
+}
+
+export function getSkillStatus(name: string, enabled: boolean, runs: Run[]) {
+  const sr = runs.filter(r => r.workflow.toLowerCase().includes(name))
+  if (sr.length > 0) {
+    if (sr[0].status === 'in_progress') return { label: 'Working', color: 'orange' }
+    if (sr[0].conclusion === 'failure') return { label: 'Error', color: 'red' }
+  }
+  return enabled ? { label: 'Enabled', color: 'green' } : { label: 'Disabled', color: 'gray' }
+}
+
+// Id of the newest successful run of a skill (runs come newest first), or null.
+// The dashboard watches this for strategy-builder / soul-builder: when a new
+// one lands, the file it rewrote is reloaded instead of showing stale content.
+export function lastSuccessfulRunId(skill: string, runs: Run[]): number | null {
+  const r = runs.find(
+    r => r.workflow.toLowerCase().includes(skill) && r.status === 'completed' && r.conclusion === 'success',
+  )
+  return r ? r.id : null
+}
+
+// Dela Gothic One caps average ~0.88em per glyph; 0.92 leaves headroom so a long
+// instance name shrinks to fit one line instead of being clipped by the panel.
+// Container query units, so the parent must set containerType: 'inline-size'.
+export function fitFontSize(text: string, max: string, minPx: number): string {
+  const ems = Math.max(text.length, 1) * 0.92
+  return `max(${minPx}px, min(${max}, calc(100cqw / ${ems.toFixed(2)})))`
+}
+
+/**
+ * Drop HTML comments from markdown. Repeats until nothing changes, so a nested
+ * or overlapping form like `<!<!-- x -->-- y -->` cannot leave a fresh comment
+ * behind after one pass. An unclosed `<!--` is left as is (callers only use
+ * this to tell a blank scaffold from authored text, so it must not hide text).
+ */
+export function stripHtmlComments(md: string): string {
+  let out = md
+  for (;;) {
+    const next = out.replace(/<!--[\s\S]*?-->/g, '')
+    if (next === out) break
+    out = next
+  }
+  return out
+}

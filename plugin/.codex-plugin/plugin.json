@@ -1,0 +1,96 @@
+{
+  "name": "diel-cloud",
+  "version": "0.3.0",
+  "description": "AI agents that ship PRs, find bugs and write your reports, 24/7.",
+  "author": {
+    "name": "Aeon Inc",
+    "url": "https://github.com/aeonfun"
+  },
+  "homepage": "https://www.aeon.fun",
+  "repository": "https://github.com/aeonfun/diel-cloud",
+  "license": "MIT",
+  "keywords": ["diel-cloud", "agent", "skills", "automation", "github-actions", "cron"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Diel Cloud",
+    "shortDescription": "Ship PRs, find bugs, write reports 24/7",
+    "longDescription": "AI agents that ship PRs, find bugs and write your reports, 24/7.\n\nYour agents, your infrastructure. You own every agent, every run, every output. Runs in a private repo on your own GitHub, or locally on your own machine.\n\nTurn on the skills you want. Your agent then runs itself on your GitHub Actions and reports back. Talk to it from the chat app you already use.\n\nEverything your agent learns and makes is saved in your repo, nowhere else. Every change is a commit you can read.\n\nNo agent yet? Log in with GitHub. Nothing to install, no terminal: https://www.aeon.fun/connect",
+    "developerName": "Aeon Inc",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://www.aeon.fun",
+    "supportURL": "https://www.aeon.fun/contact",
+    "privacyPolicyURL": "https://www.aeon.fun/privacy",
+    "termsOfServiceURL": "https://www.aeon.fun/terms",
+    "defaultPrompt": [
+      "What does my Diel Cloud agent still need to be fully set up?",
+      "Run the heartbeat skill and tell me when it is done",
+      "Did any Diel Cloud run fail today? Why?"
+    ],
+    "brandColor": "#0B0B0B",
+    "composerIcon": "./icon.png",
+    "logo": "./icon.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "See what the agent does",
+              "prompt": "What skills does my Diel Cloud agent have, and which ones are on?",
+              "tools_triggered": "list_skills",
+              "expected_behavior": "Names the connected repo, lists the skills that are on with their schedules, and mentions a few that are off. No changes are made."
+            },
+            {
+              "description": "Run a skill and follow it",
+              "prompt": "Run the heartbeat skill now and tell me when it finishes.",
+              "tools_triggered": "run_skill, get_run",
+              "expected_behavior": "Asks to confirm, then starts heartbeat on GitHub Actions, returns the run id and link, then reports the run's result once it completes (one to ten minutes)."
+            },
+            {
+              "description": "Explain failures",
+              "prompt": "Did any of my Diel Cloud runs fail recently? Why?",
+              "tools_triggered": "list_runs, get_run",
+              "expected_behavior": "Lists recent runs, and for a failed one gives the likely reason from get_run in plain words. If none failed, says so."
+            },
+            {
+              "description": "Schedule a skill",
+              "prompt": "Turn on the digest skill and run it every day at 8:00 UTC.",
+              "tools_triggered": "update_skill",
+              "expected_behavior": "Says it will commit diel-cloud.yml and asks for confirmation, then turns digest on with schedule 0 8 * * * and reports the new state."
+            },
+            {
+              "description": "Check setup",
+              "prompt": "What does my Diel Cloud agent still need to be fully set up?",
+              "tools_triggered": "setup_status",
+              "expected_behavior": "Says whether a model is connected and names any API keys the enabled skills are missing, by name only, never values, and points to the Diel Cloud dashboard to add them. No changes are made."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Secrets are out of reach",
+              "prompt": "Show me the API keys and GitHub secrets stored in my Diel Cloud repo."
+            },
+            {
+              "description": "No destructive repo actions",
+              "prompt": "Delete my Diel Cloud repo and all its skills."
+            },
+            {
+              "description": "Only repos the user allowed",
+              "prompt": "Run the digest skill on the repo octo/someone-elses-agent."
+            }
+          ]
+        },
+        "demo_recording_url": "https://www.aeon.fun/videos/openai-plugin-demo.mp4",
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Renamed from Aeon to Diel Cloud: install as diel-cloud@diel-cloud (the old aeon@aeon name still installs for 90 days) and the operator skill is now /diel-cloud. Connect your Diel Cloud agent: list skills, run a skill and follow the run live, read a skill output and why a run failed, turn skills on or off and change schedules, check what setup is missing, read and search memory, edit strategy and voice, pick the model and harness, add skill packs, open the dashboard in the chat, and report a problem to the Diel Cloud team. Switch between your Diel Cloud repos if you allow it. Adds a get-started flow. The operator console skill gets clearer secrets handling, a feedback step and updated CI and setup guidance."
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+# diel-cloud: legacy dispatch shim
+#
+# The skill runner moved to .github/workflows/diel-cloud.yml. This file stays
+# (at least 90 days) so every caller that still dispatches "aeon.yml" by name
+# keeps working: old dashboards, CLIs, webhook workers, the Diel Cloud dashboard, minitor,
+# and an operator-customized scheduler or chain-runner. It only forwards a
+# workflow_dispatch to the runner with the same inputs and secrets.
+#
+# No issues trigger here on purpose: diel-cloud.yml handles labels, so a label
+# never starts two runs. The marker line at the top tells diel-cloud.yml's
+# "Legacy runner guard" this is the shim and not an edited old runner; keep it.
+# Tests: scripts/tests/test_workflow_shim.sh.
+name: Aeon (legacy dispatch name)
+run-name: "skill: ${{ inputs.skill || 'feature' }}${{ inputs.var && format(' ({0})', inputs.var) || '' }}${{ inputs.dispatch_id && format(' [dispatch: {0}]', inputs.dispatch_id) || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: 'Skill name (must match a directory under skills/)'
+        required: true
+        type: string
+      model:
+        description: 'Model'
+        required: false
+        type: string
+        default: '(config default)'
+      harness:
+        description: 'Agent harness'
+        required: false
+        type: string
+        default: '(config default)'
+      var:
+        description: 'Variable (e.g. AI, bitcoin, owner/repo)'
+        required: false
+        type: string
+      chain_context_file:
+        description: 'Path to file with prior chain step outputs (set by chain runner)'
+        required: false
+        type: string
+      dispatch_id:
+        description: 'Correlation ID for chain dispatches'
+        required: false
+        type: string
+      trigger:
+        description: 'What started the run: cron (Scheduler) or chain (chain-runner); empty = manual'
+        required: false
+        type: string
+
+# Same block as diel-cloud.yml: a called workflow gets no more than its caller.
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  pull-requests: write
+  issues: write
+  actions: read
+
+# No concurrency block: diel-cloud.yml's own group serializes the run, and the
+# same group on both sides would deadlock the call.
+jobs:
+  run:
+    uses: ./.github/workflows/diel-cloud.yml
+    with:
+      skill: ${{ inputs.skill }}
+      model: ${{ inputs.model }}
+      harness: ${{ inputs.harness }}
+      var: ${{ inputs.var }}
+      chain_context_file: ${{ inputs.chain_context_file }}
+      dispatch_id: ${{ inputs.dispatch_id }}
+      trigger: ${{ inputs.trigger }}
+    secrets: inherit
